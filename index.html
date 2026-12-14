@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#18181b" />
   <title>ScholarMetrics — h-Index &amp; CPP Calculator</title>
+  <!-- SheetJS for native browser parsing of .xlsx, .xls, .ods, and .csv files -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #fafaf9;
@@ -195,6 +197,38 @@
 
     button.btn-primary:hover { opacity: 0.9; background: var(--accent); }
 
+    button.btn-teal {
+      background: var(--highlight-bg);
+      color: var(--highlight);
+      border-color: #99f6e4;
+    }
+
+    button.btn-teal:hover {
+      background: #ccfbf1;
+    }
+
+    /* Status Toast */
+    .status-banner {
+      display: none;
+      font-size: 0.84rem;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      font-weight: 500;
+    }
+    .status-banner.success {
+      display: block;
+      background: var(--highlight-bg);
+      color: var(--highlight);
+      border: 1px solid #99f6e4;
+    }
+    .status-banner.error {
+      display: block;
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
     /* KPI Summary Grid */
     .metrics-grid {
       display: grid;
@@ -377,7 +411,7 @@
     }
     .del-btn:hover { color: var(--danger); }
 
-    /* Modal for Bulk CSV Import */
+    /* Modal for Bulk Paste */
     dialog {
       margin: auto;
       border: 1px solid var(--border);
@@ -421,6 +455,11 @@
     </div>
   </header>
 
+  <div id="statusBanner" class="status-banner"></div>
+
+  <!-- Hidden File Input for CSV / Excel -->
+  <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.ods" style="display:none;" onchange="handleFileUpload(event)" />
+
   <!-- Time Frame & Actions -->
   <div class="controls-card">
     <div class="controls-top">
@@ -431,7 +470,9 @@
         <input type="date" id="endDate" value="2025-12-31" onchange="render()" />
       </div>
       <div class="action-buttons">
-        <button class="btn" onclick="document.getElementById('importModal').showModal()">Bulk Paste / CSV</button>
+        <button class="btn btn-teal" onclick="document.getElementById('fileInput').click()">Import CSV / Excel</button>
+        <button class="btn" onclick="downloadTemplateXLSX()">Download Template</button>
+        <button class="btn" onclick="document.getElementById('importModal').showModal()">Paste Text</button>
         <button class="btn" onclick="exportCSV()">Export Report</button>
         <button class="btn" style="color: var(--danger);" onclick="clearAll()">Clear All</button>
       </div>
@@ -545,22 +586,22 @@
       </table>
     </div>
     <div class="notice" id="formulaNote">
-      <strong>Calculation Note:</strong> <em>CPP (Citations Per Paper)</em> = Total Citations ÷ Total Unique Papers. Both exact dates (<code>YYYY-MM-DD</code>) and month/year entries (<code>YYYY-MM</code> or <code>YYYY</code>) are supported. In <strong>Department / Group</strong> mode, rows with matching titles (case-insensitive) are automatically merged so co-authored papers are counted once.
+      <strong>Spreadsheet Import Format:</strong> Upload any <code>.xlsx</code>, <code>.xls</code>, <code>.ods</code>, or <code>.csv</code> file with columns in order: <strong>Title</strong>, <strong>Author</strong>, <strong>Publication Date</strong> (<code>YYYY-MM-DD</code>, <code>YYYY-MM</code>, <code>YYYY</code>, or Excel date cells), <strong>Total Citations</strong>, and <strong>Window Citations</strong> (optional; defaults to Total Citations if omitted). Header rows are skipped automatically.
     </div>
   </div>
 </div>
 
-<!-- Bulk CSV Modal -->
+<!-- Bulk Paste Modal -->
 <dialog id="importModal">
-  <h3 style="margin-bottom: 6px;">Bulk Import Publications (CSV)</h3>
+  <h3 style="margin-bottom: 6px;">Bulk Paste Rows (CSV / TSV)</h3>
   <p style="font-size: 0.84rem; color: var(--muted);">
-    Paste comma-separated rows formatted as:<br>
+    Paste comma- or tab-separated rows formatted as:<br>
     <code>Title, Author, Pub_Date (YYYY-MM-DD or YYYY-MM or YYYY), Total_Citations, Window_Citations</code>
   </p>
   <textarea id="csvInput"></textarea>
   <div style="display:flex; justify-content: flex-end; gap: 8px;">
     <button class="btn" onclick="document.getElementById('importModal').close()">Cancel</button>
-    <button class="btn btn-primary" onclick="importCSV()">Import Rows</button>
+    <button class="btn btn-primary" onclick="importPastedText()">Import Rows</button>
   </div>
 </dialog>
 
@@ -571,6 +612,13 @@
 
   function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(papers));
+  }
+
+  function showStatus(msg, type = 'success') {
+    const el = document.getElementById('statusBanner');
+    el.textContent = msg;
+    el.className = `status-banner ${type}`;
+    setTimeout(() => { el.className = 'status-banner'; }, 5500);
   }
 
   function applyPreset(start, end) {
@@ -585,6 +633,36 @@
     start.setFullYear(end.getFullYear() - 1);
     start.setDate(start.getDate() + 1);
     applyPreset(start.toISOString().slice(0, 10), end.toISOString().slice(0, 10));
+  }
+
+  // Converts Excel serial date numbers or diverse string formats into YYYY-MM-DD / YYYY-MM / YYYY
+  function parseSpreadsheetDate(rawVal) {
+    if (rawVal === null || rawVal === undefined || rawVal === '') return null;
+
+    // Handle Excel serial dates (numeric values > 10000)
+    if (typeof rawVal === 'number' && rawVal > 10000 && rawVal < 100000) {
+      const utcDays = Math.floor(rawVal - 25569);
+      const d = new Date(utcDays * 86400 * 1000);
+      if (!isNaN(d)) return d.toISOString().slice(0, 10);
+    }
+
+    // Handle JS Date objects (if SheetJS cellDates is enabled)
+    if (rawVal instanceof Date && !isNaN(rawVal)) {
+      return rawVal.toISOString().slice(0, 10);
+    }
+
+    const str = String(rawVal).trim();
+    if (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(str)) return str;
+
+    // Handle DD/MM/YYYY or DD-MM-YYYY
+    const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmy) {
+      const dd = dmy[1].padStart(2, '0');
+      const mm = dmy[2].padStart(2, '0');
+      return `${dmy[3]}-${mm}-${dd}`;
+    }
+
+    return null;
   }
 
   function normalizeDateBounds(dateStr) {
@@ -754,7 +832,7 @@
       ? `${mergedCount} duplicate co-authored record(s) merged`
       : '';
 
-    // Table rendering (sorted by overall citations)
+    // Table rendering
     const sortedDisplay = [...list].sort((a, b) => b.totalCites - a.totalCites);
     const tbody = document.getElementById('paperTableBody');
     tbody.innerHTML = '';
@@ -763,7 +841,7 @@
       const colSpan = mode === 'group' ? 7 : 6;
       const emptyRow = document.createElement('tr');
       emptyRow.className = 'empty-state';
-      emptyRow.innerHTML = `<td colspan="${colSpan}">No publications added yet. Add an entry above or use <strong>Bulk Paste / CSV</strong> to begin.</td>`;
+      emptyRow.innerHTML = `<td colspan="${colSpan}">No publications added yet. Upload a <strong>CSV / Excel</strong> file, add an entry above, or paste rows to begin.</td>`;
       tbody.appendChild(emptyRow);
       return;
     }
@@ -800,35 +878,107 @@
     return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 
-  function importCSV() {
+  // Unified row ingestion for both Excel/CSV files and pasted rows
+  function ingestRows(rowsArray) {
+    let importedCount = 0;
+    let skippedCount = 0;
+
+    rowsArray.forEach((cols, index) => {
+      if (!cols || cols.length < 3) return;
+      const title = String(cols[0] ?? '').trim();
+      if (!title) return;
+
+      // Detect and skip header row on first line
+      if (index === 0 && /^(title|paper|publication)/i.test(title)) {
+        return;
+      }
+
+      // Support 4-column (Title, Date, Total, Window) or 5-column (Title, Author, Date, Total, Window)
+      let author = 'Primary Author';
+      let rawDate, rawTotal, rawWin;
+
+      const col1AsDate = parseSpreadsheetDate(cols[1]);
+      if (col1AsDate !== null && cols.length <= 4) {
+        rawDate = cols[1];
+        rawTotal = cols[2];
+        rawWin = cols[3];
+      } else {
+        author = String(cols[1] ?? '').trim() || 'Faculty Member';
+        rawDate = cols[2];
+        rawTotal = cols[3];
+        rawWin = cols[4];
+      }
+
+      const pubDate = parseSpreadsheetDate(rawDate);
+      const totalCites = parseInt(rawTotal, 10);
+      const parsedWin = rawWin !== undefined && rawWin !== '' ? parseInt(rawWin, 10) : totalCites;
+
+      if (title && pubDate && !isNaN(totalCites)) {
+        papers.push({
+          id: Date.now() + Math.random(),
+          title,
+          author,
+          pubDate,
+          totalCites,
+          winCites: Math.min(totalCites, isNaN(parsedWin) ? totalCites : parsedWin)
+        });
+        importedCount++;
+      } else {
+        skippedCount++;
+      }
+    });
+
+    if (importedCount > 0) {
+      save();
+      render();
+      showStatus(`Imported ${importedCount} publication(s)${skippedCount > 0 ? ` (${skippedCount} invalid row(s) skipped)` : ''}.`, 'success');
+    } else {
+      showStatus('No valid publication rows found. Check column order: Title, Author, Pub_Date, Total_Citations, Window_Citations.', 'error');
+    }
+  }
+
+  function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+        ingestRows(rows);
+      } catch (err) {
+        showStatus('Could not parse file. Ensure it is a valid CSV, XLSX, or XLS file.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function importPastedText() {
     const raw = document.getElementById('csvInput').value.trim();
     if (!raw) return;
-    const lines = raw.split(/\r?\n/);
-    for (const line of lines) {
-      const parts = line.split(',').map(s => s.trim());
-      if (parts.length >= 4) {
-        const title = parts[0];
-        const author = parts[1] || 'Faculty Member';
-        const pubDate = parts[2];
-        const totalCites = parseInt(parts[3], 10);
-        const winCites = parts[4] !== undefined ? parseInt(parts[4], 10) : totalCites;
-        const validDate = /^\d{4}(-\d{2}(-\d{2})?)?$/.test(pubDate);
-        if (title && validDate && !isNaN(totalCites)) {
-          papers.push({
-            id: Date.now() + Math.random(),
-            title,
-            author,
-            pubDate,
-            totalCites,
-            winCites: Math.min(totalCites, isNaN(winCites) ? totalCites : winCites)
-          });
-        }
-      }
-    }
-    save();
+    // Use SheetJS to cleanly parse pasted CSV/TSV (handles quoted commas properly)
+    const workbook = XLSX.read(raw, { type: 'string' });
+    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+    ingestRows(rows);
     document.getElementById('csvInput').value = '';
     document.getElementById('importModal').close();
-    render();
+  }
+
+  function downloadTemplateXLSX() {
+    const wsData = [
+      ["Title", "Author", "Pub_Date (YYYY-MM-DD or YYYY)", "Total_Citations", "Window_Citations"]
+    ];
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    XLSX.utils.book_append_sheet(wb, ws, "Publications");
+    XLSX.writeFile(wb, "ScholarMetrics_Import_Template.xlsx");
   }
 
   function exportCSV() {

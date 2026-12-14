@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#111827" />
+  <title>ScholarMetrics — h-Index & CPP Calculator</title>
+  <style>
+    :root {
+      --bg: #fafaf9;
+      --surface: #ffffff;
+      --surface-alt: #f5f5f4;
+      --border: #e7e5e4;
+      --text: #1c1917;
+      --muted: #57534e;
+      --accent: #18181b;
+      --accent-soft: #f4f4f5;
+      --highlight: #0f766e;
+      --highlight-bg: #f0fdfa;
+      --danger: #b91c1c;
+      --radius: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-serif: "Georgia", "Times New Roman", serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 64px;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 16px;
+      border-radius: 7px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* Controls Bar */
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .window-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .window-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input[type="number"], input[type="text"], textarea, select {
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    input[type="number"] { width: 92px; }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button.btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: background 0.15s;
+    }
+
+    button.btn:hover { background: var(--surface-alt); }
+
+    button.btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.btn-primary:hover { opacity: 0.9; background: var(--accent); }
+
+    /* KPI Summary Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      position: relative;
+    }
+
+    .metric-card.featured {
+      border-color: #cbd5e1;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .badge.teal {
+      background: var(--highlight-bg);
+      color: var(--highlight);
+    }
+
+    .metric-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .metric-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+      min-height: 36px;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .kpi-val {
+      font-family: var(--font-serif);
+      font-size: 1.65rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Data Entry Section */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-header h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .add-form {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 0.8fr 0.9fr 0.9fr auto;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .add-form.individual-mode {
+      grid-template-columns: 2.5fr 0.8fr 0.9fr 0.9fr auto;
+    }
+
+    @media (max-width: 768px) {
+      .add-form, .add-form.individual-mode {
+        grid-template-columns: 1fr 1fr;
+      }
+      .add-form input:first-child { grid-column: 1 / -1; }
+      .add-form button { grid-column: 1 / -1; }
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr.h-core td:first-child {
+      border-left: 3px solid var(--highlight);
+    }
+
+    .tag-dup {
+      font-size: 0.72rem;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 4px 8px;
+    }
+    .del-btn:hover { color: var(--danger); }
+
+    /* Modal for Bulk CSV Import */
+    dialog {
+      margin: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      max-width: 600px;
+      width: 92%;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.4); }
+    dialog textarea {
+      width: 100%;
+      height: 180px;
+      margin: 12px 0;
+      font-family: monospace;
+      font-size: 0.82rem;
+    }
+
+    .notice {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--surface-alt);
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>ScholarMetrics</h1>
+      <div class="subtitle">Individual &amp; Departmental Bibliometric Calculator ($h$-Index &amp; CPP)</div>
+    </div>
+    <div class="mode-switch" role="tablist">
+      <button class="mode-btn active" id="btn-individual" onclick="setMode('individual')">Individual Author</button>
+      <button class="mode-btn" id="btn-group" onclick="setMode('group')">Department / Group</button>
+    </div>
+  </header>
+
+  <!-- Time Frame & Actions -->
+  <div class="controls-card">
+    <div class="window-group">
+      <label for="startYear">Assessment Window:</label>
+      <input type="number" id="startYear" value="2021" min="1900" max="2100" onchange="render()" />
+      <span>to</span>
+      <input type="number" id="endYear" value="2025" min="1900" max="2100" onchange="render()" />
+    </div>
+    <div class="action-buttons">
+      <button class="btn" onclick="loadSampleData()">Load Sample Data</button>
+      <button class="btn" onclick="document.getElementById('importModal').showModal()">Bulk Paste / CSV</button>
+      <button class="btn" onclick="exportCSV()">Export Report</button>
+      <button class="btn" style="color: var(--danger);" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+
+  <!-- 3-Model Results Cards -->
+  <div class="metrics-grid">
+    <!-- Overall -->
+    <div class="metric-card featured">
+      <span class="badge">Cumulative</span>
+      <div class="metric-title">Overall (All-Time)</div>
+      <div class="metric-desc">All unique publications and their total lifetime citations.</div>
+      <div class="kpi-row">
+        <div>
+          <div class="kpi-val" id="ov-h">0</div>
+          <div class="kpi-label">h-Index</div>
+        </div>
+        <div>
+          <div class="kpi-val" id="ov-cpp">0.00</div>
+          <div class="kpi-label">CPP</div>
+        </div>
+        <div>
+          <div class="kpi-val" id="ov-papers">0</div>
+          <div class="kpi-label">Papers (<span id="ov-cites">0</span> cites)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model A: Strict Window -->
+    <div class="metric-card">
+      <span class="badge teal">Model A · Strict Output</span>
+      <div class="metric-title">Papers &amp; Citations in Window</div>
+      <div class="metric-desc">Only papers published in <span class="win-label">2021–2025</span> and citations earned in <span class="win-label">2021–2025</span>.</div>
+      <div class="kpi-row">
+        <div>
+          <div class="kpi-val" id="ma-h">0</div>
+          <div class="kpi-label">Period h-Index</div>
+        </div>
+        <div>
+          <div class="kpi-val" id="ma-cpp">0.00</div>
+          <div class="kpi-label">Period CPP</div>
+        </div>
+        <div>
+          <div class="kpi-val" id="ma-papers">0</div>
+          <div class="kpi-label">Papers (<span id="ma-cites">0</span> cites)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model B: Active Influence -->
+    <div class="metric-card">
+      <span class="badge teal">Model B · Active Influence</span>
+      <div class="metric-title">All Papers · Window Citations</div>
+      <div class="metric-desc">All-time publications ranked by citations received during <span class="win-label">2021–2025</span>.</div>
+      <div class="kpi-row">
+        <div>
+          <div class="kpi-val" id="mb-h">0</div>
+          <div class="kpi-label">Active h-Index</div>
+        </div>
+        <div>
+          <div class="kpi-val" id="mb-cpp">0.00</div>
+          <div class="kpi-label">Active CPP</div>
+        </div>
+        <div>
+          <div class="kpi-val" id="mb-papers">0</div>
+          <div class="kpi-label">Papers (<span id="mb-cites">0</span> cites)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Publication Entry & Table -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2 id="corpusHeading">Publication Corpus</h2>
+      <span id="dedupNotice" style="font-size: 0.82rem; color: var(--highlight); font-weight: 600;"></span>
+    </div>
+
+    <form id="addForm" class="add-form individual-mode" onsubmit="addPaper(event)">
+      <input type="text" id="inTitle" placeholder="Paper Title or DOI (used for group deduplication)" required />
+      <input type="text" id="inAuthor" placeholder="Faculty / Member Name" style="display:none;" />
+      <input type="number" id="inYear" placeholder="Pub Year" min="1900" max="2100" required />
+      <input type="number" id="inTotalCites" placeholder="Total Cites" min="0" required />
+      <input type="number" id="inWinCites" placeholder="Window Cites" min="0" required />
+      <button type="submit" class="btn btn-primary">+ Add</button>
+    </form>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Publication Title / Identifier</th>
+            <th id="thAuthor" style="display:none;">Author(s)</th>
+            <th>Year</th>
+            <th>Total Citations</th>
+            <th>Window Citations</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="paperTableBody"></tbody>
+      </table>
+    </div>
+    <div class="notice" id="formulaNote">
+      <strong>Calculation Note:</strong> <em>CPP (Citations Per Paper)</em> = Total Citations ÷ Total Unique Papers. In <strong>Department / Group</strong> mode, rows with matching titles (case-insensitive) are automatically merged so co-authored papers are counted once.
+    </div>
+  </div>
+</div>
+
+<!-- Bulk CSV Modal -->
+<dialog id="importModal">
+  <h3 style="margin-bottom: 6px;">Bulk Import Publications (CSV)</h3>
+  <p style="font-size: 0.84rem; color: var(--muted);">
+    Paste rows formatted as: <code>Title, Author, Year, Total_Citations, Window_Citations</code>
+  </p>
+  <textarea id="csvInput" placeholder="Kantian Rational Hope, Dr. A, 2023, 18, 18&#10;Secularism in Early Kerala, Dr. B, 2019, 34, 15&#10;Kantian Rational Hope, Dr. B, 2023, 18, 18"></textarea>
+  <div style="display:flex; justify-content: flex-end; gap: 8px;">
+    <button class="btn" onclick="document.getElementById('importModal').close()">Cancel</button>
+    <button class="btn btn-primary" onclick="importCSV()">Import Rows</button>
+  </div>
+</dialog>
+
+<script>
+  let mode = 'individual';
+  let papers = JSON.parse(localStorage.getItem('scholarmetrics_v1') || '[]');
+
+  function save() {
+    localStorage.setItem('scholarmetrics_v1', JSON.stringify(papers));
+  }
+
+  function setMode(newMode) {
+    mode = newMode;
+    document.getElementById('btn-individual').classList.toggle('active', mode === 'individual');
+    document.getElementById('btn-group').classList.toggle('active', mode === 'group');
+
+    const form = document.getElementById('addForm');
+    const inAuthor = document.getElementById('inAuthor');
+    const thAuthor = document.getElementById('thAuthor');
+
+    if (mode === 'group') {
+      form.classList.remove('individual-mode');
+      inAuthor.style.display = 'block';
+      thAuthor.style.display = 'table-cell';
+    } else {
+      form.classList.add('individual-mode');
+      inAuthor.style.display = 'none';
+      thAuthor.style.display = 'none';
+    }
+    render();
+  }
+
+  function addPaper(e) {
+    e.preventDefault();
+    const title = document.getElementById('inTitle').value.trim();
+    const author = document.getElementById('inAuthor').value.trim() || 'Primary Author';
+    const year = parseInt(document.getElementById('inYear').value, 10);
+    const totalCites = parseInt(document.getElementById('inTotalCites').value, 10);
+    const winCites = Math.min(totalCites, parseInt(document.getElementById('inWinCites').value, 10));
+
+    papers.push({ id: Date.now() + Math.random(), title, author, year, totalCites, winCites });
+    save();
+    e.target.reset();
+    render();
+  }
+
+  function removePaper(id) {
+    papers = papers.filter(p => p.id !== id);
+    save();
+    render();
+  }
+
+  function clearAll() {
+    if (confirm('Clear all entered publications?')) {
+      papers = [];
+      save();
+      render();
+    }
+  }
+
+  function computeMetrics(list, citeField) {
+    const n = list.length;
+    if (n === 0) return { h: 0, cpp: '0.00', papers: 0, cites: 0 };
+
+    const sorted = [...list].sort((a, b) => b[citeField] - a[citeField]);
+    let h = 0;
+    let totalCites = 0;
+
+    for (let i = 0; i < sorted.length; i++) {
+      const c = sorted[i][citeField];
+      totalCites += c;
+      if (c >= i + 1) {
+        h = i + 1;
+      }
+    }
+
+    return {
+      h,
+      cpp: (totalCites / n).toFixed(2),
+      papers: n,
+      cites: totalCites
+    };
+  }
+
+  function getProcessedCorpus() {
+    if (mode === 'individual') {
+      return { list: [...papers], mergedCount: 0 };
+    }
+    // Group mode: deduplicate by normalized title
+    const map = new Map();
+    let mergedCount = 0;
+
+    for (const p of papers) {
+      const key = p.title.toLowerCase().replace(/\s+/g, ' ').trim();
+      if (map.has(key)) {
+        mergedCount++;
+        const existing = map.get(key);
+        if (!existing.authors.includes(p.author)) {
+          existing.authors.push(p.author);
+        }
+        existing.totalCites = Math.max(existing.totalCites, p.totalCites);
+        existing.winCites = Math.max(existing.winCites, p.winCites);
+      } else {
+        map.set(key, { ...p, authors: [p.author] });
+      }
+    }
+    return { list: Array.from(map.values()), mergedCount };
+  }
+
+  function render() {
+    const startYear = parseInt(document.getElementById('startYear').value, 10) || 2021;
+    const endYear = parseInt(document.getElementById('endYear').value, 10) || 2025;
+
+    document.querySelectorAll('.win-label').forEach(el => {
+      el.textContent = `${startYear}–${endYear}`;
+    });
+
+    const { list, mergedCount } = getProcessedCorpus();
+
+    // 1. Overall
+    const overall = computeMetrics(list, 'totalCites');
+    document.getElementById('ov-h').textContent = overall.h;
+    document.getElementById('ov-cpp').textContent = overall.cpp;
+    document.getElementById('ov-papers').textContent = overall.papers;
+    document.getElementById('ov-cites').textContent = overall.cites;
+
+    // 2. Model A: Papers published in window + citations in window
+    const inWindowPapers = list.filter(p => p.year >= startYear && p.year <= endYear);
+    const modelA = computeMetrics(inWindowPapers, 'winCites');
+    document.getElementById('ma-h').textContent = modelA.h;
+    document.getElementById('ma-cpp').textContent = modelA.cpp;
+    document.getElementById('ma-papers').textContent = modelA.papers;
+    document.getElementById('ma-cites').textContent = modelA.cites;
+
+    // 3. Model B: All publications + citations in window
+    const modelB = computeMetrics(list, 'winCites');
+    document.getElementById('mb-h').textContent = modelB.h;
+    document.getElementById('mb-cpp').textContent = modelB.cpp;
+    document.getElementById('mb-papers').textContent = modelB.papers;
+    document.getElementById('mb-cites').textContent = modelB.cites;
+
+    // Deduplication notice
+    const dedupEl = document.getElementById('dedupNotice');
+    dedupEl.textContent = (mode === 'group' && mergedCount > 0)
+      ? `${mergedCount} duplicate co-authored record(s) merged`
+      : '';
+
+    // Table rendering (sorted by overall citations)
+    const sortedDisplay = [...list].sort((a, b) => b.totalCites - a.totalCites);
+    const tbody = document.getElementById('paperTableBody');
+    tbody.innerHTML = '';
+
+    sortedDisplay.forEach((p, idx) => {
+      const rank = idx + 1;
+      const inCore = p.totalCites >= rank;
+      const tr = document.createElement('tr');
+      if (inCore) tr.classList.add('h-core');
+
+      const authorCell = mode === 'group'
+        ? `<td>${escapeHtml(p.authors.join(', '))}${p.authors.length > 1 ? '<span class="tag-dup">Co-authored</span>' : ''}</td>`
+        : '';
+
+      tr.innerHTML = `
+        <td><strong>#${rank}</strong></td>
+        <td>${escapeHtml(p.title)}</td>
+        ${authorCell}
+        <td>${p.year}</td>
+        <td><strong>${p.totalCites}</strong></td>
+        <td>${p.winCites}</td>
+        <td style="text-align:right;">
+          <button class="del-btn" title="Delete" onclick="removePaper(${p.id})">&times;</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function importCSV() {
+    const raw = document.getElementById('csvInput').value.trim();
+    if (!raw) return;
+    const lines = raw.split(/\r?\n/);
+    for (const line of lines) {
+      const parts = line.split(',').map(s => s.trim());
+      if (parts.length >= 4) {
+        const title = parts[0];
+        const author = parts[1] || 'Faculty Member';
+        const year = parseInt(parts[2], 10);
+        const totalCites = parseInt(parts[3], 10);
+        const winCites = parts[4] !== undefined ? parseInt(parts[4], 10) : totalCites;
+        if (title && !isNaN(year) && !isNaN(totalCites)) {
+          papers.push({ id: Date.now() + Math.random(), title, author, year, totalCites, winCites });
+        }
+      }
+    }
+    save();
+    document.getElementById('csvInput').value = '';
+    document.getElementById('importModal').close();
+    render();
+  }
+
+  function exportCSV() {
+    const startYear = document.getElementById('startYear').value;
+    const endYear = document.getElementById('endYear').value;
+    const { list } = getProcessedCorpus();
+    const ov = computeMetrics(list, 'totalCites');
+    const ma = computeMetrics(list.filter(p => p.year >= startYear && p.year <= endYear), 'winCites');
+    const mb = computeMetrics(list, 'winCites');
+
+    let csv = `Metric,h-Index,CPP,Papers,Citations\n`;
+    csv += `Overall (All-Time),${ov.h},${ov.cpp},${ov.papers},${ov.cites}\n`;
+    csv += `Model A (${startYear}-${endYear} Papers & Citations),${ma.h},${ma.cpp},${ma.papers},${ma.cites}\n`;
+    csv += `Model B (All Papers; ${startYear}-${endYear} Citations),${mb.h},${mb.cpp},${mb.papers},${mb.cites}\n\n`;
+    csv += `Title,Author(s),Year,Total Citations,Window Citations (${startYear}-${endYear})\n`;
+    list.forEach(p => {
+      const auth = mode === 'group' ? p.authors.join('; ') : p.author;
+      csv += `"${p.title.replace(/"/g, '""')}","${auth.replace(/"/g, '""')}",${p.year},${p.totalCites},${p.winCites}\n`;
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bibliometrics_${mode}_${startYear}-${endYear}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function loadSampleData() {
+    papers = [
+      { id: 1, title: "Normative Foundations of Non-Ideal Theory", author: "Dr. A. Menon", year: 2018, totalCites: 42, winCites: 19 },
+      { id: 2, title: "Secularism and Public Reason in Colonial Travancore", author: "Dr. N. Thomas", year: 2022, totalCites: 16, winCites: 16 },
+      { id: 3, title: "Secularism and Public Reason in Colonial Travancore", author: "Dr. A. Menon", year: 2022, totalCites: 16, winCites: 16 },
+      { id: 4, title: "Kantian Hope and Political Despair", author: "Dr. N. Thomas", year: 2024, totalCites: 9, winCites: 9 },
+      { id: 5, title: "Federalism and Fiscal Autonomy in Southern States", author: "Dr. R. Nair", year: 2021, totalCites: 11, winCites: 11 },
+      { id: 6, title: "Deliberative Democracy in Municipal Wards", author: "Dr. S. Rao", year: 2016, totalCites: 27, winCites: 6 },
+      { id: 7, title: "AI Governance and Algorithmic Accountability", author: "Dr. N. Thomas", year: 2025, totalCites: 4, winCites: 4 }
+    ];
+    save();
+    render();
+  }
+
+  // Initial render
+  if (papers.length === 0) loadSampleData();
+  else render();
+</script>
+</body>
+</html>

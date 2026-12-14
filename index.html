@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <meta name="theme-color" content="#111827" />
-  <title>ScholarMetrics — h-Index & CPP Calculator</title>
+  <meta name="theme-color" content="#18181b" />
+  <title>ScholarMetrics — h-Index &amp; CPP Calculator</title>
   <style>
     :root {
       --bg: #fafaf9;
@@ -14,7 +14,6 @@
       --text: #1c1917;
       --muted: #57534e;
       --accent: #18181b;
-      --accent-soft: #f4f4f5;
       --highlight: #0f766e;
       --highlight-bg: #f0fdfa;
       --danger: #b91c1c;
@@ -34,7 +33,7 @@
     }
 
     .container {
-      max-width: 1040px;
+      max-width: 1080px;
       margin: 0 auto;
     }
 
@@ -96,8 +95,14 @@
       padding: 16px 20px;
       margin-bottom: 24px;
       display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .controls-top {
+      display: flex;
       flex-wrap: wrap;
-      gap: 20px;
+      gap: 16px;
       align-items: center;
       justify-content: space-between;
     }
@@ -106,7 +111,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .window-group label {
@@ -115,17 +120,52 @@
       color: var(--muted);
     }
 
-    input[type="number"], input[type="text"], textarea, select {
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .presets-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    .preset-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    input[type="date"], input[type="number"], input[type="text"], textarea, select {
       font-family: inherit;
-      font-size: 0.9rem;
-      padding: 8px 12px;
+      font-size: 0.88rem;
+      padding: 8px 11px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--surface);
       color: var(--text);
     }
 
-    input[type="number"] { width: 92px; }
+    input[type="date"] {
+      min-width: 142px;
+    }
 
     .action-buttons {
       display: flex;
@@ -158,7 +198,7 @@
     /* KPI Summary Grid */
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 16px;
       margin-bottom: 28px;
     }
@@ -204,7 +244,7 @@
       font-size: 0.8rem;
       color: var(--muted);
       margin-bottom: 16px;
-      min-height: 36px;
+      min-height: 38px;
     }
 
     .kpi-row {
@@ -253,16 +293,16 @@
 
     .add-form {
       display: grid;
-      grid-template-columns: 2fr 1.2fr 0.8fr 0.9fr 0.9fr auto;
+      grid-template-columns: 2fr 1.2fr 1.15fr 0.85fr 0.85fr auto;
       gap: 10px;
       margin-bottom: 16px;
     }
 
     .add-form.individual-mode {
-      grid-template-columns: 2.5fr 0.8fr 0.9fr 0.9fr auto;
+      grid-template-columns: 2.4fr 1.2fr 0.9fr 0.9fr auto;
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 820px) {
       .add-form, .add-form.individual-mode {
         grid-template-columns: 1fr 1fr;
       }
@@ -296,6 +336,13 @@
       vertical-align: middle;
     }
 
+    .empty-state td {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
     tr.h-core td:first-child {
       border-left: 3px solid var(--highlight);
     }
@@ -304,6 +351,16 @@
       font-size: 0.72rem;
       background: #fef3c7;
       color: #92400e;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+
+    .tag-inwin {
+      font-size: 0.7rem;
+      background: var(--highlight-bg);
+      color: var(--highlight);
       padding: 2px 6px;
       border-radius: 4px;
       font-weight: 600;
@@ -326,7 +383,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 24px;
-      max-width: 600px;
+      max-width: 620px;
       width: 92%;
       background: var(--surface);
       color: var(--text);
@@ -366,17 +423,26 @@
 
   <!-- Time Frame & Actions -->
   <div class="controls-card">
-    <div class="window-group">
-      <label for="startYear">Assessment Window:</label>
-      <input type="number" id="startYear" value="2021" min="1900" max="2100" onchange="render()" />
-      <span>to</span>
-      <input type="number" id="endYear" value="2025" min="1900" max="2100" onchange="render()" />
+    <div class="controls-top">
+      <div class="window-group">
+        <label for="startDate">Assessment Window:</label>
+        <input type="date" id="startDate" value="2021-01-01" onchange="render()" />
+        <span style="color: var(--muted); font-size: 0.85rem;">to</span>
+        <input type="date" id="endDate" value="2025-12-31" onchange="render()" />
+      </div>
+      <div class="action-buttons">
+        <button class="btn" onclick="document.getElementById('importModal').showModal()">Bulk Paste / CSV</button>
+        <button class="btn" onclick="exportCSV()">Export Report</button>
+        <button class="btn" style="color: var(--danger);" onclick="clearAll()">Clear All</button>
+      </div>
     </div>
-    <div class="action-buttons">
-      <button class="btn" onclick="loadSampleData()">Load Sample Data</button>
-      <button class="btn" onclick="document.getElementById('importModal').showModal()">Bulk Paste / CSV</button>
-      <button class="btn" onclick="exportCSV()">Export Report</button>
-      <button class="btn" style="color: var(--danger);" onclick="clearAll()">Clear</button>
+
+    <div class="presets-bar">
+      <span class="presets-label">Quick Windows:</span>
+      <button type="button" class="preset-chip" onclick="applyPreset('2021-01-01', '2025-12-31')">5-Yr Cycle (2021–2025)</button>
+      <button type="button" class="preset-chip" onclick="applyPreset('2026-01-01', '2026-12-31')">Calendar Year 2026</button>
+      <button type="button" class="preset-chip" onclick="applyPreset('2025-07-01', '2026-06-30')">Academic Year (Jul 2025 – Jun 2026)</button>
+      <button type="button" class="preset-chip" onclick="applyLast12Months()">Last 12 Months</button>
     </div>
   </div>
 
@@ -407,7 +473,7 @@
     <div class="metric-card">
       <span class="badge teal">Model A · Strict Output</span>
       <div class="metric-title">Papers &amp; Citations in Window</div>
-      <div class="metric-desc">Only papers published in <span class="win-label">2021–2025</span> and citations earned in <span class="win-label">2021–2025</span>.</div>
+      <div class="metric-desc">Only papers published in <strong class="win-label"></strong> and citations earned in that period.</div>
       <div class="kpi-row">
         <div>
           <div class="kpi-val" id="ma-h">0</div>
@@ -428,7 +494,7 @@
     <div class="metric-card">
       <span class="badge teal">Model B · Active Influence</span>
       <div class="metric-title">All Papers · Window Citations</div>
-      <div class="metric-desc">All-time publications ranked by citations received during <span class="win-label">2021–2025</span>.</div>
+      <div class="metric-desc">All-time publications ranked by citations received during <strong class="win-label"></strong>.</div>
       <div class="kpi-row">
         <div>
           <div class="kpi-val" id="mb-h">0</div>
@@ -456,7 +522,7 @@
     <form id="addForm" class="add-form individual-mode" onsubmit="addPaper(event)">
       <input type="text" id="inTitle" placeholder="Paper Title or DOI (used for group deduplication)" required />
       <input type="text" id="inAuthor" placeholder="Faculty / Member Name" style="display:none;" />
-      <input type="number" id="inYear" placeholder="Pub Year" min="1900" max="2100" required />
+      <input type="date" id="inDate" title="Publication Date" required />
       <input type="number" id="inTotalCites" placeholder="Total Cites" min="0" required />
       <input type="number" id="inWinCites" placeholder="Window Cites" min="0" required />
       <button type="submit" class="btn btn-primary">+ Add</button>
@@ -469,7 +535,7 @@
             <th>Rank</th>
             <th>Publication Title / Identifier</th>
             <th id="thAuthor" style="display:none;">Author(s)</th>
-            <th>Year</th>
+            <th>Pub. Date</th>
             <th>Total Citations</th>
             <th>Window Citations</th>
             <th></th>
@@ -479,7 +545,7 @@
       </table>
     </div>
     <div class="notice" id="formulaNote">
-      <strong>Calculation Note:</strong> <em>CPP (Citations Per Paper)</em> = Total Citations ÷ Total Unique Papers. In <strong>Department / Group</strong> mode, rows with matching titles (case-insensitive) are automatically merged so co-authored papers are counted once.
+      <strong>Calculation Note:</strong> <em>CPP (Citations Per Paper)</em> = Total Citations ÷ Total Unique Papers. Both exact dates (<code>YYYY-MM-DD</code>) and month/year entries (<code>YYYY-MM</code> or <code>YYYY</code>) are supported. In <strong>Department / Group</strong> mode, rows with matching titles (case-insensitive) are automatically merged so co-authored papers are counted once.
     </div>
   </div>
 </div>
@@ -488,9 +554,10 @@
 <dialog id="importModal">
   <h3 style="margin-bottom: 6px;">Bulk Import Publications (CSV)</h3>
   <p style="font-size: 0.84rem; color: var(--muted);">
-    Paste rows formatted as: <code>Title, Author, Year, Total_Citations, Window_Citations</code>
+    Paste comma-separated rows formatted as:<br>
+    <code>Title, Author, Pub_Date (YYYY-MM-DD or YYYY-MM or YYYY), Total_Citations, Window_Citations</code>
   </p>
-  <textarea id="csvInput" placeholder="Kantian Rational Hope, Dr. A, 2023, 18, 18&#10;Secularism in Early Kerala, Dr. B, 2019, 34, 15&#10;Kantian Rational Hope, Dr. B, 2023, 18, 18"></textarea>
+  <textarea id="csvInput"></textarea>
   <div style="display:flex; justify-content: flex-end; gap: 8px;">
     <button class="btn" onclick="document.getElementById('importModal').close()">Cancel</button>
     <button class="btn btn-primary" onclick="importCSV()">Import Rows</button>
@@ -499,10 +566,55 @@
 
 <script>
   let mode = 'individual';
-  let papers = JSON.parse(localStorage.getItem('scholarmetrics_v1') || '[]');
+  const STORAGE_KEY = 'scholarmetrics_clean_v3';
+  let papers = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 
   function save() {
-    localStorage.setItem('scholarmetrics_v1', JSON.stringify(papers));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(papers));
+  }
+
+  function applyPreset(start, end) {
+    document.getElementById('startDate').value = start;
+    document.getElementById('endDate').value = end;
+    render();
+  }
+
+  function applyLast12Months() {
+    const end = new Date();
+    const start = new Date();
+    start.setFullYear(end.getFullYear() - 1);
+    start.setDate(start.getDate() + 1);
+    applyPreset(start.toISOString().slice(0, 10), end.toISOString().slice(0, 10));
+  }
+
+  function normalizeDateBounds(dateStr) {
+    const clean = String(dateStr || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+      return { display: clean, start: clean, end: clean };
+    }
+    if (/^\d{4}-\d{2}$/.test(clean)) {
+      const [y, m] = clean.split('-').map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      const dd = String(lastDay).padStart(2, '0');
+      return { display: clean, start: `${clean}-01`, end: `${clean}-${dd}` };
+    }
+    if (/^\d{4}$/.test(clean)) {
+      return { display: clean, start: `${clean}-01-01`, end: `${clean}-12-31` };
+    }
+    return { display: clean || 'Unknown', start: '0000-01-01', end: '0000-01-01' };
+  }
+
+  function isWithinWindow(pubDateStr, winStart, winEnd) {
+    const bounds = normalizeDateBounds(pubDateStr);
+    return bounds.end >= winStart && bounds.start <= winEnd;
+  }
+
+  function formatReadableRange(startStr, endStr) {
+    const opts = { year: 'numeric', month: 'short', day: 'numeric' };
+    const s = new Date(startStr + 'T00:00:00');
+    const e = new Date(endStr + 'T00:00:00');
+    if (isNaN(s) || isNaN(e)) return `${startStr} to ${endStr}`;
+    return `${s.toLocaleDateString('en-GB', opts)} – ${e.toLocaleDateString('en-GB', opts)}`;
   }
 
   function setMode(newMode) {
@@ -530,11 +642,11 @@
     e.preventDefault();
     const title = document.getElementById('inTitle').value.trim();
     const author = document.getElementById('inAuthor').value.trim() || 'Primary Author';
-    const year = parseInt(document.getElementById('inYear').value, 10);
+    const pubDate = document.getElementById('inDate').value;
     const totalCites = parseInt(document.getElementById('inTotalCites').value, 10);
     const winCites = Math.min(totalCites, parseInt(document.getElementById('inWinCites').value, 10));
 
-    papers.push({ id: Date.now() + Math.random(), title, author, year, totalCites, winCites });
+    papers.push({ id: Date.now() + Math.random(), title, author, pubDate, totalCites, winCites });
     save();
     e.target.reset();
     render();
@@ -547,6 +659,7 @@
   }
 
   function clearAll() {
+    if (papers.length === 0) return;
     if (confirm('Clear all entered publications?')) {
       papers = [];
       save();
@@ -582,7 +695,6 @@
     if (mode === 'individual') {
       return { list: [...papers], mergedCount: 0 };
     }
-    // Group mode: deduplicate by normalized title
     const map = new Map();
     let mergedCount = 0;
 
@@ -604,11 +716,12 @@
   }
 
   function render() {
-    const startYear = parseInt(document.getElementById('startYear').value, 10) || 2021;
-    const endYear = parseInt(document.getElementById('endYear').value, 10) || 2025;
+    const startDate = document.getElementById('startDate').value || '2021-01-01';
+    const endDate = document.getElementById('endDate').value || '2025-12-31';
+    const readableWindow = formatReadableRange(startDate, endDate);
 
     document.querySelectorAll('.win-label').forEach(el => {
-      el.textContent = `${startYear}–${endYear}`;
+      el.textContent = readableWindow;
     });
 
     const { list, mergedCount } = getProcessedCorpus();
@@ -620,8 +733,8 @@
     document.getElementById('ov-papers').textContent = overall.papers;
     document.getElementById('ov-cites').textContent = overall.cites;
 
-    // 2. Model A: Papers published in window + citations in window
-    const inWindowPapers = list.filter(p => p.year >= startYear && p.year <= endYear);
+    // 2. Model A: Papers published within date window + citations in window
+    const inWindowPapers = list.filter(p => isWithinWindow(p.pubDate, startDate, endDate));
     const modelA = computeMetrics(inWindowPapers, 'winCites');
     document.getElementById('ma-h').textContent = modelA.h;
     document.getElementById('ma-cpp').textContent = modelA.cpp;
@@ -646,9 +759,19 @@
     const tbody = document.getElementById('paperTableBody');
     tbody.innerHTML = '';
 
+    if (sortedDisplay.length === 0) {
+      const colSpan = mode === 'group' ? 7 : 6;
+      const emptyRow = document.createElement('tr');
+      emptyRow.className = 'empty-state';
+      emptyRow.innerHTML = `<td colspan="${colSpan}">No publications added yet. Add an entry above or use <strong>Bulk Paste / CSV</strong> to begin.</td>`;
+      tbody.appendChild(emptyRow);
+      return;
+    }
+
     sortedDisplay.forEach((p, idx) => {
       const rank = idx + 1;
       const inCore = p.totalCites >= rank;
+      const inWindow = isWithinWindow(p.pubDate, startDate, endDate);
       const tr = document.createElement('tr');
       if (inCore) tr.classList.add('h-core');
 
@@ -656,11 +779,13 @@
         ? `<td>${escapeHtml(p.authors.join(', '))}${p.authors.length > 1 ? '<span class="tag-dup">Co-authored</span>' : ''}</td>`
         : '';
 
+      const windowBadge = inWindow ? '<span class="tag-inwin">In Window</span>' : '';
+
       tr.innerHTML = `
         <td><strong>#${rank}</strong></td>
         <td>${escapeHtml(p.title)}</td>
         ${authorCell}
-        <td>${p.year}</td>
+        <td style="white-space:nowrap;">${escapeHtml(p.pubDate)}${windowBadge}</td>
         <td><strong>${p.totalCites}</strong></td>
         <td>${p.winCites}</td>
         <td style="text-align:right;">
@@ -672,7 +797,7 @@
   }
 
   function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 
   function importCSV() {
@@ -684,11 +809,19 @@
       if (parts.length >= 4) {
         const title = parts[0];
         const author = parts[1] || 'Faculty Member';
-        const year = parseInt(parts[2], 10);
+        const pubDate = parts[2];
         const totalCites = parseInt(parts[3], 10);
         const winCites = parts[4] !== undefined ? parseInt(parts[4], 10) : totalCites;
-        if (title && !isNaN(year) && !isNaN(totalCites)) {
-          papers.push({ id: Date.now() + Math.random(), title, author, year, totalCites, winCites });
+        const validDate = /^\d{4}(-\d{2}(-\d{2})?)?$/.test(pubDate);
+        if (title && validDate && !isNaN(totalCites)) {
+          papers.push({
+            id: Date.now() + Math.random(),
+            title,
+            author,
+            pubDate,
+            totalCites,
+            winCites: Math.min(totalCites, isNaN(winCites) ? totalCites : winCites)
+          });
         }
       }
     }
@@ -699,49 +832,33 @@
   }
 
   function exportCSV() {
-    const startYear = document.getElementById('startYear').value;
-    const endYear = document.getElementById('endYear').value;
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
     const { list } = getProcessedCorpus();
     const ov = computeMetrics(list, 'totalCites');
-    const ma = computeMetrics(list.filter(p => p.year >= startYear && p.year <= endYear), 'winCites');
+    const ma = computeMetrics(list.filter(p => isWithinWindow(p.pubDate, startDate, endDate)), 'winCites');
     const mb = computeMetrics(list, 'winCites');
 
     let csv = `Metric,h-Index,CPP,Papers,Citations\n`;
     csv += `Overall (All-Time),${ov.h},${ov.cpp},${ov.papers},${ov.cites}\n`;
-    csv += `Model A (${startYear}-${endYear} Papers & Citations),${ma.h},${ma.cpp},${ma.papers},${ma.cites}\n`;
-    csv += `Model B (All Papers; ${startYear}-${endYear} Citations),${mb.h},${mb.cpp},${mb.papers},${mb.cites}\n\n`;
-    csv += `Title,Author(s),Year,Total Citations,Window Citations (${startYear}-${endYear})\n`;
+    csv += `Model A (${startDate} to ${endDate} Papers & Citations),${ma.h},${ma.cpp},${ma.papers},${ma.cites}\n`;
+    csv += `Model B (All Papers; ${startDate} to ${endDate} Citations),${mb.h},${mb.cpp},${mb.papers},${mb.cites}\n\n`;
+    csv += `Title,Author(s),Pub_Date,Total Citations,Window Citations (${startDate} to ${endDate})\n`;
     list.forEach(p => {
       const auth = mode === 'group' ? p.authors.join('; ') : p.author;
-      csv += `"${p.title.replace(/"/g, '""')}","${auth.replace(/"/g, '""')}",${p.year},${p.totalCites},${p.winCites}\n`;
+      csv += `"${p.title.replace(/"/g, '""')}","${auth.replace(/"/g, '""')}",${p.pubDate},${p.totalCites},${p.winCites}\n`;
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bibliometrics_${mode}_${startYear}-${endYear}.csv`;
+    a.download = `bibliometrics_${mode}_${startDate}_to_${endDate}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
-  function loadSampleData() {
-    papers = [
-      { id: 1, title: "Normative Foundations of Non-Ideal Theory", author: "Dr. A. Menon", year: 2018, totalCites: 42, winCites: 19 },
-      { id: 2, title: "Secularism and Public Reason in Colonial Travancore", author: "Dr. N. Thomas", year: 2022, totalCites: 16, winCites: 16 },
-      { id: 3, title: "Secularism and Public Reason in Colonial Travancore", author: "Dr. A. Menon", year: 2022, totalCites: 16, winCites: 16 },
-      { id: 4, title: "Kantian Hope and Political Despair", author: "Dr. N. Thomas", year: 2024, totalCites: 9, winCites: 9 },
-      { id: 5, title: "Federalism and Fiscal Autonomy in Southern States", author: "Dr. R. Nair", year: 2021, totalCites: 11, winCites: 11 },
-      { id: 6, title: "Deliberative Democracy in Municipal Wards", author: "Dr. S. Rao", year: 2016, totalCites: 27, winCites: 6 },
-      { id: 7, title: "AI Governance and Algorithmic Accountability", author: "Dr. N. Thomas", year: 2025, totalCites: 4, winCites: 4 }
-    ];
-    save();
-    render();
-  }
-
-  // Initial render
-  if (papers.length === 0) loadSampleData();
-  else render();
+  render();
 </script>
 </body>
 </html>
